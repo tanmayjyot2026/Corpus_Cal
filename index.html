@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial Planning</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+<div class="bk-bar">
+<button type="button" class="theme-btn bk-icon" id="bkDown" aria-label="Download backup" title="Download backup (data is saved in this browser only)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>
+<button type="button" class="theme-btn bk-icon" id="bkUp" aria-label="Restore backup" title="Restore backup from a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></button>
+<input type="file" id="bkFile" accept="application/json,.json" hidden>
+</div>
+<p class="bk-toast" id="bkMsg" role="status"></p>
+<button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle light/dark"></button>
+<div class="wrap">
+<header>
+  <h1>Financial Planning</h1>
+  <p class="sub">Estimate the corpus you need, then stress-test how it holds up. Amounts in ₹; Cr = crore (₹1,00,00,000).</p>
+</header>
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="t-journey" data-tab="journey" aria-selected="false">Current Journey</button>
+  <button type="button" role="tab" id="t-fi" data-tab="fi" aria-selected="true">FI Number</button>
+  <button type="button" role="tab" id="t-stress" data-tab="stress" aria-selected="false">Stress Testing</button>
+</nav>
+<div class="panel" id="tab-journey" role="tabpanel" aria-labelledby="t-journey" hidden>
+<section class="card" id="netCard">
+  <h2><span class="num">1</span>Net worth</h2>
+  <div class="tablewrap nwwrap"><table class="nw" id="nwTable"></table></div>
+  <div class="tablewrap nwwrap"><table class="nw" id="nwLiabTable"></table></div>
+  <div class="tablewrap nwwrap"><table class="nw" id="nwGrandTable"></table></div>
+  <p class="note">Edit any name or value, add your own rows, or delete rows you don’t need. Amounts in ₹. Entries are saved in this browser only.</p>
+</section>
+</div>
+
+
+<div class="panel" id="tab-fi" role="tabpanel" aria-labelledby="t-fi">
+<!-- STAGE 1 -->
+<section class="card" id="estCard">
+  <h2><span class="num">1</span>Estimation</h2>
+  <div class="grid">
+    <div><label for="age">Current age (yrs)</label><input id="age" type="number" min="18" max="100" step="1"></div>
+    <div><label for="retAge">Planned retirement age (yrs)</label><input id="retAge" type="number" min="18" max="100" step="1"><div class="hint">Use your current age if already retired.</div></div>
+    <div><label for="monthly">Current monthly expenses (₹)</label><input id="monthly" type="number" min="0" step="1000"><div class="hint">Living costs only — exclude savings and investments.</div></div>
+    <div><label for="infl">Expected annual inflation (%)</label><input id="infl" type="number" min="0" max="25" step="0.1"><div class="hint">Used to estimate expenses at retirement.</div></div>
+    <div><label for="life">* Change in lifestyle expense (%)</label><input id="life" type="number" min="-90" max="500" step="1"><div class="hint">Negative values lower expenses at retirement.</div></div>
+    <div><label for="tax">* Tax on withdrawals (%)</label><input id="tax" type="number" min="0" max="50" step="1"><div class="hint"><span id="taxHint"></span></div></div>
+  </div>
+  <label style="margin-top:16px">Initial annual withdrawal rate</label>
+  <div class="chips" id="wrChips"></div>
+  <div class="hint">“Optimal” is a reference label, not a guarantee of sustainability.</div>
+  <div class="err" id="estErr"></div>
+</section>
+
+<!-- RESULT -->
+<section class="card" id="resultCard">
+  <h2><span class="num">2</span>Estimated corpus</h2>
+  <div class="results" id="estRes"></div>
+  <p class="note" id="resEmpty" hidden>Fix the inputs above to see your estimate.</p>
+  <div class="note"><b>How it works:</b> Corpus = first-year annual expenses ÷ (1 − tax rate) ÷ withdrawal rate (at 4% and no tax, that is 25× annual expenses). The tax rate grosses up each withdrawal so that your expenses are still covered after tax. The result is a <i>future</i> amount, not a present value. Year-one expenses are inflated every year; withdrawals are not re-based as a percentage of the remaining balance.</div>
+</section>
+
+<!-- COAST FIRE -->
+<section class="card" id="coastCard">
+  <h2><span class="num">3</span>Coast FIRE</h2>
+  <p class="sub" style="margin-bottom:14px">How much must you have invested <b>today</b> so that, with no further contributions, it grows on its own to your corpus (FIRE number) by retirement age?</p>
+  <div class="grid">
+    <div><label for="coastRet">Expected annual return (%)</label><input id="coastRet" type="number" min="0" max="30" step="0.1" value="8"><div class="hint" id="coastRetHint">Nominal return on your investments.</div></div>
+    <div><label for="coastSave">Current savings (₹) <span class="hint">from net worth</span></label><input id="coastSave" type="number" min="0" step="10000" value="0" readonly><div class="hint">Your net worth total from the Current Journey tab (negative counts as 0). Edit it there.</div></div>
+  </div>
+  <div class="err" id="coastErr"></div>
+  <div class="results" id="coastRes"></div>
+  <p class="note" id="coastEmpty" hidden>Fix the inputs above to see your Coast FIRE number.</p>
+  <h3>Sensitivity to the return assumption</h3>
+  <div class="tablewrap"><table id="coastTable"></table></div>
+  <div class="note"><b>How it works:</b> Coast FIRE number = corpus ÷ (1 + return)<sup>yrs to retirement</sup>. Because your corpus is already a <i>future</i> rupee amount (inflated expenses), the matching rate is the <i>nominal</i> return; using a real return here would double-count inflation. Monthly contributions don’t change the Coast number — they only decide how quickly you reach it. Returns are fixed and untaxed, so many planners add a 10–15% buffer for volatility and poor early returns. Planning illustration, not advice.</div>
+</section>
+
+<!-- FIRE TIERS -->
+<section class="card" id="tiersCard">
+  <h2><span class="num">4</span>Lean, Chubby &amp; Fat FIRE</h2>
+  <p class="sub" style="margin-bottom:14px">The same retirement at three spending levels, based on your monthly expenses from Estimation. Adjust each percentage to suit you.</p>
+  <div class="tiers" id="tiers"></div>
+  <p class="note" id="tiersEmpty" hidden>Fix the inputs above to see these scenarios.</p>
+  <div class="note"><b>How it works:</b> each tier scales your planned expenses by the percentage shown, inflates them to retirement, and divides by your withdrawal rate (same formula as Estimation). Coast numbers use the return from the Coast FIRE section. Online, Lean/Chubby/Fat are usually defined by absolute annual spend and vary by country; here they are relative to <i>your</i> expenses (defaults 70%, 150%, 200%). Planning illustration, not advice.</div>
+</section>
+
+</div>
+<div class="panel" id="tab-stress" role="tabpanel" aria-labelledby="t-stress" hidden>
+<!-- AT A GLANCE -->
+<section class="card" id="stGlance">
+  <h2><span class="num">1</span>Your plan at a glance</h2>
+  <div class="glance">
+    <div class="ringbox">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"/></svg>
+      <div class="ring-txt"><b id="stSuccess">–</b><span>success rate</span></div>
+    </div>
+    <div>
+      <div class="verdict" id="stVerdict"></div>
+      <div class="alloc">
+        <div class="alloc-h"><span class="tag none" id="allocTag">–</span><span class="hint" style="margin:0">Asset mix from Current Journey</span></div>
+        <div class="alloc-sub" id="allocSub"></div>
+        <div class="allocbar" id="allocBar"></div>
+        <div class="alloc-legend" id="allocLegend"></div>
+      </div>
+    </div>
+  </div>
+  <div class="err" id="stErr"></div>
+  <p class="note" id="stFrom"></p>
+</section>
+
+<!-- STRESS TEST PROJECTIONS (controls + chart) -->
+<section class="card" id="stControls">
+  <h2><span class="num">2</span>Stress Test Projections</h2>
+  <label>Return model</label>
+  <div class="seg" id="stModel" role="group" aria-label="Return model">
+    <button type="button" data-v="hist" aria-pressed="true">Historical India</button><button type="button" data-v="norm" aria-pressed="false">Normal (bell curve)</button>
+  </div>
+  <div class="hint" id="stModelNote"></div>
+  <label style="margin-top:18px">Scenario</label>
+  <div id="scChips"></div>
+  <div class="sliders" id="stSliders"></div>
+  <div class="grid" style="margin-top:20px">
+    <div id="stHcWrap"><label for="stHc">Historical equity haircut (% points a year)</label><input id="stHc" class="num-in" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Taken off every real Indian equity year, since past returns were unusually high. 6 gives roughly the same compound growth as Normal mode; 0 uses history as it was.</div></div>
+    <div><label>Spending guardrails</label><label class="switch"><input type="checkbox" id="stGuard"><span>Cut spending by 10% when a withdrawal exceeds 6.5% of the corpus, and skip the inflation raise after a down year.</span></label></div>
+  </div>
+
+  <div class="proj-h" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
+  <button type="button" class="run-btn" id="stRun">▶ Run stress test</button>
+    <div class="segs">
+      <div class="seg" id="stView" role="group" aria-label="Chart view">
+        <button type="button" data-v="nw">Net worth</button><button type="button" data-v="cf">Cash flow</button><button type="button" data-v="paths">Success paths</button>
+      </div>
+      <div class="seg" id="stMode" role="group" aria-label="Rupee basis">
+        <button type="button" data-v="today">Today’s ₹</button><button type="button" data-v="future">Future ₹</button>
+      </div>
+    </div>
+  </div>
+  <div class="chartbox"><svg id="stChart" viewBox="0 0 760 340" role="img" aria-label="Stress-test projection chart"></svg></div>
+  <div class="legend" id="stLegend"></div>
+  <div class="tip" id="stTip"></div>
+  <div class="kpis st-kpis" id="stKpis"></div>
+</section>
+
+<!-- SCENARIOS -->
+<section class="card" id="stScen">
+  <h2><span class="num">3</span>Scenario comparison</h2>
+  <p class="sub" style="margin-bottom:6px">Each preset applied to your baseline, 1,000 market paths each. Balances are at life expectancy, in the rupee basis selected above.</p>
+  <div class="tablewrap"><table id="scTable"></table></div>
+</section>
+
+<!-- LARGE EXPENSES -->
+<section class="card" id="stExpCard">
+  <h2><span class="num">4</span>Large expenses</h2>
+  <p class="sub" style="margin-bottom:6px">One-time costs such as education, a wedding, a car or a home renovation. Enter the cost in today’s ₹; it is inflated to the year it falls in.</p>
+  <div class="tablewrap nwwrap"><table class="nw ev" id="expTable"></table></div>
+  <div class="st-warn" id="expWarn"></div>
+</section>
+
+<!-- INCOME -->
+<section class="card" id="stIncCard">
+  <h2><span class="num">5</span>Income sources</h2>
+  <p class="sub" style="margin-bottom:6px">Rent, pension, annuity or part-time work. After retirement it reduces what you withdraw; before retirement it is added to savings.</p>
+  <div class="tablewrap nwwrap"><table class="nw ev" id="incTable"></table></div>
+  <div class="st-warn" id="incWarn"></div>
+</section>
+
+<div class="note"><b>How it works:</b> each of 1,000 simulated paths starts today with your net worth, adds the SIP each year until retirement, then withdraws your FI Number spending (inflated, grossed up for tax, less any income) until life expectancy. Every year’s return is drawn at random around the expected return with the volatility shown, so good and bad yrs arrive in a different order on each path (sequence-of-returns risk). A crash replaces the first year(s) after retirement with that loss. Success rate is the share of paths that never run out of money. The default return and volatility come from your asset mix using simplified long-run assumptions for each class (Indian equity 12% / 18%, foreign equity 11% / 16%, fixed income 7% / 1.5%, gold 9% / 15%, real estate 7% / 9%, business 14% / 30%). The fixed random seed keeps results steady while you move the sliders. Planning illustration, not advice.</div>
+</div>
+
+
+<footer>Planning illustration only — not financial advice. The selected withdrawal rate is not an assured sustainable rate. Asset-class returns and volatility are simplified assumptions, individual tax rules are not modelled, and a high success rate is not a guarantee.</footer>
+</div>
+</div>
+
+<script src="vendor/motion.js"></script>
+<script src="data/india-history.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
